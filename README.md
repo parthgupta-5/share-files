@@ -142,4 +142,6 @@ The API suite runs actual Express routes and MongoDB unique indexes with a dispo
 
 Playwright covers drag-and-drop, file replacement, formatted-code paste, sender refresh, keyboard navigation, both themes, mobile widths, and browser errors. One test closes the Chromium sender before downloading and hashing its ZIP in a separate WebKit browser. Both browsers run on the same host. Set `CAPTURE_SCREENSHOTS=1` to refresh the images in this README.
 
-**Deployment status:** Local verification uses disposable services. A public demo URL, live Atlas/R2 checks, and physical-device testing are pending cloud configuration.
+**Live demo:** https://share-files-seven.vercel.app
+
+Production verification covered a browser upload and download with matching SHA-256 hashes, API cancellation, and the scheduled cleanup workflow. Physical-device and cross-network testing remain pending.
