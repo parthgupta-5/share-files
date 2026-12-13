@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
@@ -5,7 +6,8 @@ import mongoose from 'mongoose'
 import { config } from './config.js'
 import { errors } from './middleware/errors.js'
 import { transferRoutes, limit } from './routes/transfers.js'
-import { HttpError } from './utils/http.js'
+import { cleanup } from './services/cleanup.js'
+import { hash, HttpError } from './utils/http.js'
 
 export function makeApp() {
   const app = express()
@@ -22,6 +24,14 @@ export function makeApp() {
   app.get('/api/health', (_req, res) => {
     const ready = mongoose.connection.readyState === 1
     res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' })
+  })
+  app.post('/api/cleanup', limit(4, 60_000), async (req, res) => {
+    const expected = config.CLEANUP_TOKEN
+    if (!expected || !timingSafeEqual(Buffer.from(hash(req.get('Authorization') || '')), Buffer.from(hash('Bearer ' + expected)))) {
+      throw new HttpError(404, 'Route unavailable.')
+    }
+    await cleanup()
+    res.sendStatus(204)
   })
   app.get('/api/config', (_req, res) => res.json({ maxBytes: config.MAX_FILE_BYTES, ttlMinutes: config.TRANSFER_TTL_MINUTES }))
   app.use('/api/transfers', limit(120, 60_000), express.json({ limit: '4kb' }), transferRoutes())

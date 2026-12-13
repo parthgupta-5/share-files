@@ -22,9 +22,14 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>({ maxBytes: 50_000_000, ttlMinutes: 30 })
   const [offline, setOffline] = useState(false)
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
+  function refreshSettings() {
+    api<Settings>('/config').then(value => { setSettings(value); setOffline(false) }).catch(() => setOffline(true))
+  }
   useEffect(() => {
     if (sharedCode) history.replaceState(null, '', location.pathname + location.search)
-    api<Settings>('/config').then(setSettings).catch(() => setOffline(true))
+    refreshSettings()
+    window.addEventListener('online', refreshSettings)
+    return () => window.removeEventListener('online', refreshSettings)
   }, [])
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light' }, [dark])
   function theme() {
@@ -48,7 +53,7 @@ export default function App() {
         const next = e.key === 'Home' ? 0 : e.key === 'End' ? 1 : 1 - i
         setTab(modes[next]); tabs.current[next]?.focus()
       }}>{mode === 'send' ? <ArrowUpRight/> : <ArrowDownLeft/>}{mode === 'send' ? 'Send Files' : 'Receive Files'}</button>)}</div>
-    {offline && <p role="status" className="notice">Could not load transfer settings. Check your connection.</p>}
+    {offline && <p role="status" className="notice">Could not load transfer settings. <button className="browse" onClick={refreshSettings}>Try again</button></p>}
     <div id="panel-send" role="tabpanel" aria-labelledby="tab-send" hidden={tab !== 'send'}><Send settings={settings}/></div>
     <div id="panel-receive" role="tabpanel" aria-labelledby="tab-receive" hidden={tab !== 'receive'}><Receive initial={sharedCode} ttl={settings.ttlMinutes}/></div>
   </div></main>

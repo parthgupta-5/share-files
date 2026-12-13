@@ -14,7 +14,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   }
   return response.status === 204 ? undefined as T : response.json()
 }
-export function binary(path: string, file: File | null, token: string | null, progress: (amount: number) => void): Promise<Blob> {
+export function binary(path: string, file: File | null, token: string | null, progress: (amount: number) => void, code?: string): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open(file ? 'PUT' : 'POST', base + path)
@@ -22,6 +22,7 @@ export function binary(path: string, file: File | null, token: string | null, pr
     xhr.timeout = 5 * 60_000
     if (token) xhr.setRequestHeader('Authorization', 'Bearer ' + token)
     if (file) xhr.setRequestHeader('Content-Type', 'application/octet-stream')
+    if (code) xhr.setRequestHeader('Content-Type', 'application/json')
     const target = file ? xhr.upload : xhr
     target.onprogress = event => { if (event.lengthComputable && event.total) progress(Math.round(event.loaded * 100 / event.total)) }
     xhr.onerror = xhr.ontimeout = xhr.onabort = () => reject(new Error('Transfer interrupted. Check your connection and try again.'))
@@ -31,7 +32,7 @@ export function binary(path: string, file: File | null, token: string | null, pr
       try { message = JSON.parse(await xhr.response.text()).error || message } catch { /* Non-JSON proxy response */ }
       reject(new Error(message))
     }
-    xhr.send(file)
+    xhr.send(code ? JSON.stringify({ code }) : file)
   })
 }
 export function bytes(size: number) {

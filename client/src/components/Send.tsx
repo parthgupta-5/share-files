@@ -37,14 +37,15 @@ export default function Send({ settings }: { settings: Settings }) {
     setPhase('Preparing transfer'); setError(''); setProgress(0)
     let pending: Pick<Ready, 'id' | 'ownerToken'> | undefined
     try {
-      pending = await api('/transfers', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const reservation = await api<Pick<Ready, 'id' | 'ownerToken'>>('/transfers', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ filename: file.name, size: file.size, mime: file.type || 'application/octet-stream' }) })
-      const path = '/transfers/' + pending!.id
+      pending = reservation
+      const path = '/transfers/' + reservation.id
       setPhase('Uploading file')
-      await binary(path + '/content', file, pending!.ownerToken, setProgress)
+      await binary(path + '/content', file, reservation.ownerToken, setProgress)
       setPhase('Verifying file')
-      const active = await api<Pick<Ready, 'code' | 'expiresAt'>>(path + '/complete', { method: 'POST', headers: auth(pending!.ownerToken) })
-      remember({ ...pending!, ...active, filename: file.name })
+      const active = await api<Pick<Ready, 'code' | 'expiresAt'>>(path + '/complete', { method: 'POST', headers: auth(reservation.ownerToken) })
+      remember({ ...reservation, ...active, filename: file.name })
       setFile(null)
     } catch (e) {
       setError(message(e))

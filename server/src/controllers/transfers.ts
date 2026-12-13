@@ -25,7 +25,7 @@ export async function upload(req: Request, res: Response) {
   if (length === undefined) throw new HttpError(411, 'File length is required.')
   if (Number(length) > config.MAX_FILE_BYTES) throw new HttpError(413, 'File exceeds the upload limit.')
   const row = await Transfer.findOneAndUpdate({ ...auth, ...live(), status: 'pending', size: Number(length) },
-    { status: 'uploading', safeDeleteAt: new Date(Date.now() + 6 * 60_000) }, { new: true })
+    { status: 'uploading', safeDeleteAt: new Date(Date.now() + 6 * 60_000) }, { returnDocument: 'after' })
   if (!row) throw new HttpError(409, 'Upload unavailable. Create a new transfer and try again.')
   const abort = new AbortController()
   const stop = () => abort.abort()
@@ -62,13 +62,13 @@ export async function complete(req: Request, res: Response) {
   res.json({ code: row.code, expiresAt: row.expiresAt })
 }
 export async function find(req: Request, res: Response) {
-  const row = await Transfer.findOne({ code: codeParam.parse(req.params.code), status: 'active', ...live() })
+  const row = await Transfer.findOne({ code: codeParam.parse(req.params.code ?? req.body?.code), status: 'active', ...live() })
     .select('filename mime size expiresAt -_id').lean()
   if (!row) throw unavailable()
   res.json(row)
 }
 export async function download(req: Request, res: Response) {
-  const row = await Transfer.findOneAndUpdate({ code: codeParam.parse(req.params.code), status: 'active', ...live() }, { $inc: { downloadCount: 1 } })
+  const row = await Transfer.findOneAndUpdate({ code: codeParam.parse(req.params.code ?? req.body?.code), status: 'active', ...live() }, { $inc: { downloadCount: 1 } })
   if (!row) throw unavailable()
   const stream = await storage.open(row.storageKey)
   if (res.destroyed) { stream.destroy(); return }

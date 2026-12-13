@@ -14,14 +14,14 @@ export default function Receive({ initial, ttl }: { initial: string; ttl: number
     setNotice(''); setFile(null)
     if (code.length !== 6) { setNotice('Enter all six digits of the transfer code.'); return }
     setPhase('Finding file')
-    try { setFile(await api<PublicFile>('/transfers/code/' + code)) }
+    try { setFile(await api<PublicFile>('/transfers/lookup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) })) }
     catch (e) { setNotice(message(e)) } finally { setPhase('') }
   }
   async function download() {
     if (!file) return
     setPhase('Downloading'); setProgress(0); setNotice('')
     try {
-      const blob = await binary('/transfers/code/' + code + '/download', null, null, setProgress)
+      const blob = await binary('/transfers/download', null, null, setProgress, code)
       if (blob.size !== file.size) throw new Error('Download interrupted. Please try again.')
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
