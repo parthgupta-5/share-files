@@ -1,0 +1,21 @@
+name: Expired file cleanup
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  cleanup:
+    if: ${{ vars.SHARE_API_ORIGIN != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Collect expired transfers
+        env:
+          API_ORIGIN: ${{ vars.SHARE_API_ORIGIN }}
+          CLEANUP_TOKEN: ${{ secrets.SHARE_CLEANUP_TOKEN }}
+        run: |
+          test -n "$CLEANUP_TOKEN"
+          curl --fail --silent --show-error --max-time 90 --retry 1 \
+            --proto '=https' --request POST \
+            --header "Authorization: Bearer $CLEANUP_TOKEN" "$API_ORIGIN/api/cleanup"

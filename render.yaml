@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: share-files-api
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci --include=dev --workspace @share/server --include-workspace-root && npm run build --workspace @share/server && npm prune --omit=dev
+    startCommand: npm start --workspace @share/server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.20.0
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+      - key: NODE_ENV
+        value: production
+      - key: MAX_FILE_BYTES
+        value: "50000000"
+      - key: TRANSFER_TTL_MINUTES
+        value: "30"
+      - key: STORAGE_BUDGET_BYTES
+        value: "1000000000"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: CLEANUP_TOKEN
+        generateValue: true
